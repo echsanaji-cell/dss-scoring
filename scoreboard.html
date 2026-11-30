@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:">
   <title>Scoreboard</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -102,7 +103,12 @@
   <div id="deviceTest" class="devtest-screen hidden"></div>
 
   <script>
-    const { ipcRenderer } = require('electron');
+    // jembatan dari preload.js; bentuk panggilannya disamakan dengan sebelumnya
+    const ipcRenderer = {
+      on: (channel, fn) => window.dss.on(channel, (data) => fn(null, data)),
+      invoke: (channel) => window.dss.invoke(channel),
+      send: (channel, ...args) => window.dss.send(channel, ...args),
+    };
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const fmt = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');

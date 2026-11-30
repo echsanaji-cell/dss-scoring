@@ -1637,7 +1637,10 @@ function openScoreboard() {
     placeScoreboard();
     return;
   }
-  scoreboardWin = createWindow('scoreboard.html', { show: false });
+  scoreboardWin = createWindow('scoreboard.html', {
+    show: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, autoplayPolicy: 'no-user-gesture-required' },
+  });
   scoreboardWin.on('closed', () => { scoreboardWin = null; });
   scoreboardWin.once('ready-to-show', () => { scoreboardWin.showInactive(); placeScoreboard(); });
 }
