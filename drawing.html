@@ -805,7 +805,7 @@ function winnerTable(b) { // untuk layar
 }
 function winnerHtml(b) { // untuk PDF
   const body = medalRows(b).map(([no, e]) => `<tr style="height:7mm"><td class="c">${no}</td><td>${escH(e ? e.name : '')}</td><td>${escH(e ? e.club : '')}</td></tr>`).join('');
-  return `<table style="width:180mm;margin:3mm auto 0"><tr><th style="width:16mm">Juara</th><th>Nama</th><th style="width:60mm">Kontingen</th></tr>${body}</table>`;
+  return `<table class="win" style="width:180mm;margin:auto auto 0"><tr><th style="width:16mm">Juara</th><th>Nama</th><th style="width:60mm">Kontingen</th></tr>${body}</table>`;
 }
 
 // ----- tampilan tab Bagan -----
@@ -1135,6 +1135,9 @@ function pdfDoc(pages) {
 @page { size: A4 landscape; margin: 10mm; }
 body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; }
 .br { page-break-after: always; }
+/* halaman bagan: tabel juara selalu di bawah */
+.pg:has(.win) { display: flex; flex-direction: column; height: 188mm; }
+.pg:has(.win) svg { flex: none; }
 header { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 8px; }
 .logo { max-height: 18mm; max-width: 40mm; }
 .ev { font-size: 18px; font-weight: 700; }
