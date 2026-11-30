@@ -480,7 +480,12 @@ function judgeInput(p) {
 }
 
 // ===== PERINTAH DARI OPERATOR / JOYSTICK =====
-function handle(type, p = {}) {
+// perintah yang wajib menyebut sisi atlet
+const SIDE_CMDS = ['score', 'gj', 'technical', 'unscore', 'untechnical', 'ungj', 'injuryWin'];
+
+function handle(type, p) {
+  if (!p || typeof p !== 'object') p = {}; // payload kosong atau rusak
+  if (SIDE_CMDS.includes(type) && p.side !== 'chung' && p.side !== 'hong') return;
   const live = state.phase === 'running' || state.phase === 'paused';
   const scoring = live || state.phase === 'timeUp'; // saat waktu habis masih ada permintaan/koreksi
   switch (type) {
@@ -995,7 +1000,7 @@ ipcMain.handle('draw:savePdf', async (e, html, name) => {
   const parent = BrowserWindow.fromWebContents(e.sender);
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dss-'));
   const tmp = path.join(tmpDir, 'drawing.html');
-  const win = new BrowserWindow({ show: false });
+  const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false, nodeIntegration: false, contextIsolation: true } });
   try {
     fs.writeFileSync(tmp, html, 'utf8');
     await win.loadFile(tmp);
@@ -1546,7 +1551,13 @@ ipcMain.handle('results:export', async (e) => {
     return r.filePath;
   } catch (err) { return null; }
 });
-ipcMain.on('cmd', (e, type, payload) => handle(type, payload));
+ipcMain.on('cmd', (e, type, payload) => {
+  try {
+    handle(type, payload);
+  } catch (err) {
+    console.error('Perintah gagal:', type, err);
+  }
+});
 // tombol dari receiver ESP32 diteruskan ke Tes Perangkat (port serial dipegang jendela operator)
 // status tes perangkat dari operator diteruskan ke scoreboard
 ipcMain.on('testState', (e, s) => {
@@ -1564,7 +1575,7 @@ ipcMain.handle('saveRecord', async (e, html, name) => {
   const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'dss-')), 'record.html');
   fs.writeFileSync(tmp, html, 'utf8');
   const parent = BrowserWindow.fromWebContents(e.sender);
-  const win = new BrowserWindow({ show: false });
+  const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false, nodeIntegration: false, contextIsolation: true } });
   try {
     await win.loadFile(tmp);
     const pdf = await win.webContents.printToPDF({ pageSize: 'A4', printBackground: true });

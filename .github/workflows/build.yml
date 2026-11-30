@@ -6,6 +6,9 @@ on:
     tags:
       - 'v*'              # otomatis jalan kalau ada tag versi, mis. v1.0.1
 
+permissions:
+  contents: read
+
 jobs:
   build:
     strategy:
