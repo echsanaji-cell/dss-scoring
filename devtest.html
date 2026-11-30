@@ -61,7 +61,7 @@
   .b { width: 40px; height: 40px; border-radius: 8px; background: #3a3a3a; display: flex; align-items: center; justify-content: center; font-weight: 700; }
   .b.on { background: #ffd600; color: #000; }
   .axes { margin-top: 8px; font-size: 13px; opacity: .85; }
-  #log { background: #111; border-radius: 8px; padding: 10px; height: 160px; overflow: auto; font-family: Menlo, Consolas, monospace; font-size: 13px; }
+  #log { background: #111; border-radius: 8px; padding: 10px; height: 160px; overflow: auto; font-family: Menlo, Consolas, monospace; font-size: 13px; white-space: pre-wrap; }
 </style>
 </head>
 <body>
@@ -186,7 +186,8 @@
     setInterval(loadMap, 500);
 
     // ----- log -----
-    const log = (t) => { $('log').innerHTML = `${new Date().toLocaleTimeString()}  ${t}<br>` + $('log').innerHTML; };
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const log = (t) => { $('log').textContent = `${new Date().toLocaleTimeString()}  ${t}\n` + $('log').textContent; };
     let lastT;
     function say(t) { $('last').textContent = t; clearTimeout(lastT); lastT = setTimeout(() => { $('last').textContent = ''; }, 2500); }
 
@@ -297,7 +298,7 @@
         $('pads').innerHTML = pads.map((p) => `
           <div class="pad">
             <h2>Indeks ${p.index}</h2>
-            <div class="id">${p.id} · mapping: ${p.mapping || '-'} · ${p.buttons.length} tombol · ${p.axes.length} sumbu</div>
+            <div class="id">${esc(p.id)} · mapping: ${esc(p.mapping || '-')} · ${p.buttons.length} tombol · ${p.axes.length} sumbu</div>
             <div class="btns">${p.buttons.map((b, i) => `<div class="b ${b.pressed ? 'on' : ''}">${i}</div>`).join('')}</div>
             <div class="axes">Sumbu: ${p.axes.map((a) => a.toFixed(2)).join(' | ')}</div>
           </div>`).join('');

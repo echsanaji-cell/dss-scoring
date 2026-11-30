@@ -1126,7 +1126,7 @@ function printSvg(b, nums) {
 }
 
 function pdfPage(kop, title, info, body, last) {
-  const logo = kop.logo ? `<img class="logo" src="${kop.logo}">` : '';
+  const logo = kop.logo ? `<img class="logo" src="${escH(kop.logo)}">` : '';
   return `<section class="pg${last ? '' : ' br'}"><header>${logo}<div><div class="ev">${escH(kop.eventName) || '&nbsp;'}</div><div class="tt">${escH(title)}</div><div class="in">${escH(info)}</div></div></header>${body}</section>`;
 }
 

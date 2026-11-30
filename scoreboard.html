@@ -302,7 +302,7 @@
       }
       if (!rows.length) return '';
       return `<table class="res-table">` +
-        `<tr><th></th><th>${st.chung.country}</th><th>${st.hong.country}</th></tr>` +
+        `<tr><th></th><th>${esc(st.chung.country)}</th><th>${esc(st.hong.country)}</th></tr>` +
         rows.join('') + `</table>`;
     }
 
@@ -355,7 +355,7 @@
         if (st.resultStage === 'bow') {
           ov.className = 'overlay';
           ov.innerHTML =
-            `<div class="ov-title">MATCH ${st.matchNo}</div>` +
+            `<div class="ov-title">MATCH ${esc(st.matchNo)}</div>` +
             `<div class="bow">CHA-RYEOT</div>` +
             `<div class="bow">KYEONG-RYE</div>`;
         } else {
@@ -363,10 +363,10 @@
           const cname = (st.meta && st.meta.result && st.meta.result[code]) || '';
           ov.className = 'overlay ' + st.winner;
           ov.innerHTML =
-            `<div class="ov-title">MATCH ${st.matchNo} RESULT</div>` +
+            `<div class="ov-title">MATCH ${esc(st.matchNo)} RESULT</div>` +
             `<div class="ov-win">WINNER</div>` +
             `<div class="ov-name">${esc(w.name)} (${esc(w.country)})</div>` +
-            (code ? `<div class="ov-code">${cname} (${code})</div>` : '') +
+            (code ? `<div class="ov-code">${esc(cname)} (${esc(code)})</div>` : '') +
             scoreTable(st) +
             (rc + rh > 0 ? `<div class="ov-rounds">ROUNDS ${rc} – ${rh}</div>` : '');
         }
@@ -385,7 +385,7 @@
           const cw = t.decided === n && s.chung > s.hong;
           const hw = t.decided === n && s.hong > s.chung;
           const dim = t.decided >= 0 && n > t.decided;
-          return `<tr class="${dim ? 'dim' : ''}"><td class="crit">${s.title}</td>` +
+          return `<tr class="${dim ? 'dim' : ''}"><td class="crit">${esc(s.title)}</td>` +
             `<td class="n chung ${cw ? 'win' : ''}">${s.chung}</td>` +
             `<td class="n hong ${hw ? 'win' : ''}">${s.hong}</td></tr>`;
         }).join('');

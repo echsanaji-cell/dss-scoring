@@ -395,9 +395,9 @@
         if (e.kind === 'score') txt = `${SIDE[e.side]}: ${TECH_NAME[e.tech]} +${e.pts}`;
         else if (e.kind === 'gj') txt = `${SIDE[e.side]} kena Gam-jeom${e.passive ? ' (pasif)' : ''}, lawan +${e.pts}`;
         else if (e.kind === 'ivr') {
-          txt = `${IVR_NAME[e.ivrKind]}${e.by ? ' ' + SIDE[e.by] : ''}: ${e.result === 'accept' ? 'ACCEPT' : 'REJECT'}${e.reason ? ' · ' + e.reason : ''}`;
+          txt = `${IVR_NAME[e.ivrKind]}${e.by ? ' ' + SIDE[e.by] : ''}: ${e.result === 'accept' ? 'ACCEPT' : 'REJECT'}${e.reason ? ' · ' + esc(e.reason) : ''}`;
         }
-        const note = e.note ? ` <small>(${e.note})</small>` : '';
+        const note = e.note ? ` <small>(${esc(e.note)})</small>` : '';
         const del = e.kind !== 'ivr' && e.round === st.round && canDel
           ? `<button class="x" data-del="${e.id}">✕</button>` : '';
         return `<tr class="ev-${e.kind}"><td>R${e.round}</td><td>${fmt(e.t)}</td><td>${txt}${note}</td><td>${del}</td></tr>`;
