@@ -686,7 +686,17 @@ function svgEl(tag, attrs, text) {
   if (text !== undefined) e.textContent = text;
   return e;
 }
-const trunc = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+const measureCtx = document.createElement('canvas').getContext('2d');
+// teks yang lebih lebar dari kotak dirapatkan, tidak dipotong
+function fitText(attrs, text, max) {
+  const t = svgEl('text', attrs, text);
+  measureCtx.font = `${attrs['font-weight'] || 400} ${attrs['font-size']}px Arial`;
+  if (measureCtx.measureText(text).width > max) {
+    t.setAttribute('textLength', max);
+    t.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+  }
+  return t;
+}
 function roundName(r, rounds) {
   const left = rounds - r;
   if (left === 1) return 'Final';
@@ -698,60 +708,104 @@ function roundName(r, rounds) {
 function bracketSvg(b, nums) {
   const S = b.size;
   const rounds = Math.log2(S);
-  const BW = 250;
-  const BH = 44;
-  const GX = 44;
-  const GY = 14;
+  const split = S > 8; // lebih dari 8 peserta: dua sisi, final di tengah
+  const BW = split ? 200 : 270;
+  const BH = 64; // dua peserta, masing-masing dua baris: nama lalu kontingen
+  const GX = split ? 24 : 44;
+  const GY = 12;
   const TOP = 30;
   const unit = BH + GY;
-  const centers = [Array.from({ length: S / 2 }, (_, i) => TOP + i * unit + BH / 2)];
-  for (let r = 1; r < rounds; r++) {
-    const prev = centers[r - 1];
+  const first = split ? S / 4 : S / 2; // jumlah kotak babak pertama per sisi
+  const centers = [Array.from({ length: first }, (_, i) => TOP + i * unit + BH / 2)];
+  while (centers[centers.length - 1].length > 1) {
+    const prev = centers[centers.length - 1];
     centers.push(Array.from({ length: prev.length / 2 }, (_, i) => (prev[2 * i] + prev[2 * i + 1]) / 2));
   }
-  const W = rounds * (BW + GX);
-  const H = TOP + (S / 2) * unit;
-  const svg = svgEl('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img' });
+  const cols = split ? 2 * rounds - 1 : rounds;
+  const W = cols * (BW + GX) - GX;
+  const H = TOP + first * unit;
+  const svg = svgEl('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'font-family': 'Arial, Helvetica, sans-serif' });
   const line = (x1, y1, x2, y2, col) => svg.appendChild(svgEl('line', { x1, y1, x2, y2, stroke: col || '#546e7a', 'stroke-width': 1.5 }));
   const full = (e) => (e.club ? `${e.name} · ${e.club}` : e.name);
-  for (let r = 0; r < rounds; r++) {
-    const x = r * (BW + GX);
+
+  const drawBox = (r, i, x, cy) => {
+    const y = cy - BH / 2;
+    const [e1, e2] = BR.entries(b, r, i);
+    const bye1 = r === 0 && !e1;
+    const bye2 = r === 0 && !e2;
+    const res = b.results && b.results[BR.key(r, i)];
+    const conflict = r === 0 && e1 && e2 && clubKey(e1) && clubKey(e1) === clubKey(e2);
+    svg.appendChild(svgEl('rect', { x, y, width: BW, height: BH, rx: 5, fill: '#1f262e', stroke: conflict ? '#ffb74d' : '#455a64', 'stroke-width': conflict ? 2 : 1 }));
+    line(x, cy, x + BW, cy, '#37474f');
+    if (res && res.code) svg.appendChild(svgEl('text', { x: x + BW - 6, y: cy + 4, 'text-anchor': 'end', 'font-size': 10, fill: '#90a4ae' }, res.code));
+    const mm = nums && nums.map.get(`${b.classId}:${r}:${i}`);
+    if (mm) { // badge nomor pertandingan
+      svg.appendChild(svgEl('rect', { x: x + BW - 38, y: y - 11, width: 38, height: 16, rx: 4, fill: '#1565c0' }));
+      svg.appendChild(svgEl('text', { x: x + BW - 19, y: y + 1, fill: '#fff', 'font-size': 11, 'font-weight': 700, 'text-anchor': 'middle' }, '#' + mm.no));
+    }
+    [[e1, bye1, y], [e2, bye2, y + BH / 2]].forEach(([e, isBye, top]) => {
+      const isWin = res && e && res.winner.id === e.id;
+      const isLose = res && e && res.winner.id !== e.id;
+      const color = isWin ? '#81c784' : isLose ? '#78909c' : e ? '#eceff1' : '#78909c';
+      const g = svgEl('g', {});
+      if (e) g.appendChild(svgEl('title', {}, full(e)));
+      // tanpa kontingen (BYE, kosong): teks di tengah
+      const nameY = top + (e && e.club ? 15 : 21);
+      g.appendChild(fitText({ x: x + 8, y: nameY, 'font-size': 13, fill: color, 'font-weight': isWin ? 700 : 600, 'font-style': isBye ? 'italic' : 'normal' }, e ? e.name : isBye ? 'BYE' : '—', BW - 16));
+      if (e && e.club) g.appendChild(fitText({ x: x + 8, y: top + 27, 'font-size': 11, fill: isWin ? '#81c784' : '#90a4ae' }, e.club, BW - 44));
+      svg.appendChild(g);
+    });
+  };
+
+  for (let c = 0; c < cols; c++) {
+    const rightSide = split && c > rounds - 1;
+    const r = rightSide ? cols - 1 - c : c;
+    const x = c * (BW + GX);
+    const list = centers[Math.min(r, centers.length - 1)];
+    const offset = rightSide ? list.length : 0; // sisi kanan memakai separuh kedua pertandingan
     svg.appendChild(svgEl('text', { x, y: 18, fill: '#90a4ae', 'font-size': 13, 'font-weight': 600 }, roundName(r, rounds)));
-    centers[r].forEach((cy, i) => {
-      const y = cy - BH / 2;
-      const [e1, e2] = BR.entries(b, r, i);
-      const bye1 = r === 0 && !e1;
-      const bye2 = r === 0 && !e2;
-      const res = b.results && b.results[BR.key(r, i)];
-      const conflict = r === 0 && e1 && e2 && clubKey(e1) && clubKey(e1) === clubKey(e2);
-      svg.appendChild(svgEl('rect', { x, y, width: BW, height: BH, rx: 5, fill: '#1f262e', stroke: conflict ? '#ffb74d' : '#455a64', 'stroke-width': conflict ? 2 : 1 }));
-      line(x, cy, x + BW, cy, '#37474f');
-      if (res && res.code) svg.appendChild(svgEl('text', { x: x + BW - 6, y: cy + 4, 'text-anchor': 'end', 'font-size': 10, fill: '#90a4ae' }, res.code));
-      const mm = nums && nums.map.get(`${b.classId}:${r}:${i}`);
-      if (mm) { // badge nomor pertandingan
-        svg.appendChild(svgEl('rect', { x: x + BW - 38, y: y - 9, width: 38, height: 16, rx: 4, fill: '#1565c0' }));
-        svg.appendChild(svgEl('text', { x: x + BW - 19, y: y + 3, fill: '#fff', 'font-size': 11, 'font-weight': 700, 'text-anchor': 'middle' }, '#' + mm.no));
-      }
-      [[e1, bye1, y + BH / 4 + 4], [e2, bye2, y + (BH * 3) / 4 + 4]].forEach(([e, isBye, ty]) => {
-        const isWin = res && e && res.winner.id === e.id;
-        const isLose = res && e && res.winner.id !== e.id;
-        const t = svgEl('text', { x: x + 8, y: ty, 'font-size': 13, fill: isWin ? '#81c784' : isLose ? '#78909c' : e ? '#eceff1' : '#78909c', 'font-weight': isWin ? 700 : 400, 'font-style': isBye ? 'italic' : 'normal' }, e ? trunc(full(e), 34) : isBye ? 'BYE' : '—');
-        if (e) t.appendChild(svgEl('title', {}, full(e)));
-        svg.appendChild(t);
-      });
-      // garis penghubung ke babak berikutnya, digambar sekali per pasangan
-      if (r < rounds - 1 && i % 2 === 0) {
-        const x1 = x + BW;
-        const xm = x1 + GX / 2;
-        const sib = centers[r][i + 1];
+    list.forEach((cy, k) => {
+      drawBox(r, offset + k, x, cy);
+      if (r === rounds - 1) return;
+      // garis penghubung menuju tengah / babak berikutnya
+      const dir = rightSide ? -1 : 1;
+      const x1 = rightSide ? x : x + BW;
+      if (list.length === 1) line(x1, cy, x1 + dir * GX, cy); // semifinal ke final di tengah
+      else if (k % 2 === 0) {
+        const xm = x1 + (dir * GX) / 2;
+        const sib = list[k + 1];
         line(x1, cy, xm, cy);
         line(x1, sib, xm, sib);
         line(xm, cy, xm, sib);
-        line(xm, (cy + sib) / 2, x1 + GX, (cy + sib) / 2);
+        line(xm, (cy + sib) / 2, x1 + dir * GX, (cy + sib) / 2);
       }
     });
   }
   return svg;
+}
+
+// ----- tabel juara: kosong untuk ditulis tangan, terisi otomatis setelah final -----
+function medalRows(b) {
+  const m = BR.medals(b);
+  return [['1', m.gold], ['2', m.silver], ['3', m.bronze[0]], ['3', m.bronze[1]]];
+}
+function winnerTable(b) { // untuk layar
+  const t = document.createElement('table');
+  t.style.cssText = 'width:100%;max-width:640px;margin-top:12px';
+  const rows = [['Juara', 'Nama', 'Kontingen'], ...medalRows(b).map(([no, e]) => [no, e ? e.name : '', e ? e.club : ''])];
+  rows.forEach((row, i) => {
+    const tr = t.insertRow();
+    row.forEach((v) => {
+      const cell = document.createElement(i ? 'td' : 'th');
+      cell.textContent = v || '';
+      tr.appendChild(cell);
+    });
+  });
+  return t;
+}
+function winnerHtml(b) { // untuk PDF
+  const body = medalRows(b).map(([no, e]) => `<tr style="height:7mm"><td class="c">${no}</td><td>${escH(e ? e.name : '')}</td><td>${escH(e ? e.club : '')}</td></tr>`).join('');
+  return `<table style="width:180mm;margin:3mm auto 0"><tr><th style="width:16mm">Juara</th><th>Nama</th><th style="width:60mm">Kontingen</th></tr>${body}</table>`;
 }
 
 // ----- tampilan tab Bagan -----
@@ -791,6 +845,7 @@ function renderBracketView() {
     ? ` · ${data.event.days[b.day]} · Arena ${b.arena}`
     : ' · belum dibagi ke arena (nomor pertandingan muncul setelah dibagi di tab Arena & Nomor)';
   view.appendChild(bracketSvg(b, nums));
+  view.appendChild(winnerTable(b));
   renderAtlet(b);
 }
 
@@ -1066,7 +1121,7 @@ function printSvg(b, nums) {
   const svg = bracketSvg(b, nums);
   svg.removeAttribute('width');
   svg.removeAttribute('height');
-  svg.setAttribute('style', 'width:100%;height:auto;max-height:150mm');
+  svg.setAttribute('style', 'width:100%;height:auto;max-height:115mm');
   return new XMLSerializer().serializeToString(svg).replace(/#[0-9a-fA-F]{6}\b/g, (c) => PRINT_COLORS[c.toLowerCase()] || c);
 }
 
@@ -1109,7 +1164,7 @@ async function printBrackets(list) {
     const info = `${n} peserta · bagan ${b.size} · ${b.size - n} bye · kode acak ${b.seed}`
       + (placed(b) ? ` · ${data.event.days[b.day]} · Arena ${b.arena}` : '')
       + ` · dicetak ${new Date().toLocaleString('id-ID')}`;
-    return pdfPage(kop, 'Bagan ' + c.name, info, printSvg(b, nums), k === list.length - 1);
+    return pdfPage(kop, 'Bagan ' + c.name, info, printSvg(b, nums) + winnerHtml(b), k === list.length - 1);
   });
   const name = list.length === 1 ? `Bagan-${list[0][0].name.replace(/[^A-Za-z0-9+-]+/g, '-')}.pdf` : 'Bagan-Semua-Kelas.pdf';
   await savePdf(pages, name);
