@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
 <title>Tes Perangkat</title>
 <style>
   :root { --blue: #1e6fe0; --red: #e53935; }
@@ -252,9 +253,8 @@
     };
 
     // ----- receiver ESP32 (diteruskan dari jendela operator) -----
-    const { ipcRenderer } = require('electron');
     const serialLit = [null, null, null]; // per juri: { 'sisi:teknik': batas waktu titik menyala }
-    ipcRenderer.on('serialPress', (e, { j, side, tech }) => {
+    window.dss.on('serialPress', ({ j, side, tech }) => {
       if (!serialLit[j]) serialLit[j] = {};
       serialLit[j][side + ':' + tech] = Date.now() + 250;
       log(`ESP32 Juri ${j + 1}: ${side}:${tech}`);

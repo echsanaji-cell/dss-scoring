@@ -1568,7 +1568,10 @@ ipcMain.on('serialPress', (e, p) => {
 });
 
 ipcMain.on('openDevTest', () => {
-  createWindow('devtest.html', { width: 1100, height: 780, backgroundColor: '#000000' });
+  createWindow('devtest.html', {
+    width: 1100, height: 780, backgroundColor: '#000000',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
 });
 // Record Paper: HTML dari operator dijadikan PDF, lalu disimpan lewat dialog
 ipcMain.handle('saveRecord', async (e, html, name) => {
