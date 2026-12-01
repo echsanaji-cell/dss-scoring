@@ -1,5 +1,6 @@
 // bracket.js: logika bagan gugur tunggal, dipakai bersama oleh main.js dan drawing.html
 // b = { size, slots: [{ id, name, club } | null], results: { 'r:i': { winner, code, auto, at } }, wd: [id] }
+(function () { // dibungkus agar nama di sini tidak bocor ke halaman
 const key = (r, i) => `${r}:${i}`;
 const roundsOf = (b) => Math.log2(b.size);
 
@@ -204,4 +205,6 @@ function standings(brackets) {
 }
 
 const api = { key, roundsOf, forEachMatch, isPlayed, entries, setResult, clearResult, autoAdvance, markWd, unmarkWd, eliminated, champion, playedIds, enteredSet, medals, standings };
-if (typeof module !== 'undefined' && module.exports) module.exports = api;
+if (typeof module !== 'undefined' && module.exports) module.exports = api; // main.js
+else window.BR = api; // drawing.html
+})();

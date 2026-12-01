@@ -10,6 +10,12 @@ const ALLOW = {
     send: ['cmd', 'fullscreen'],
     cmds: ['start', 'pause'], // scoreboard hanya boleh memulai dan menjeda
   },
+  'drawing.html': {
+    on: ['draw:changed'],
+    invoke: ['cabutJadwal', 'clearLogo', 'exportHasil', 'exportMedali', 'exportPaket', 'exportSemuaArena', 'get', 'getKop',
+      'importHasil', 'importPaket', 'importPeserta', 'kirimJadwal', 'pickLogo', 'reset', 'savePdf', 'sentKeys', 'set',
+      'setEventName', 'templatePeserta'].map((name) => 'draw:' + name),
+  },
 };
 const allow = ALLOW[location.pathname.split('/').pop()] || {};
 const ok = (kind, channel) => (allow[kind] || []).includes(channel);
@@ -18,8 +24,8 @@ contextBridge.exposeInMainWorld('dss', {
   on(channel, fn) {
     if (ok('on', channel)) ipcRenderer.on(channel, (e, data) => fn(data));
   },
-  invoke(channel) {
-    return ok('invoke', channel) ? ipcRenderer.invoke(channel) : Promise.reject(new Error('Saluran tidak diizinkan'));
+  invoke(channel, ...args) {
+    return ok('invoke', channel) ? ipcRenderer.invoke(channel, ...args) : Promise.reject(new Error('Saluran tidak diizinkan'));
   },
   send(channel, ...args) {
     if (!ok('send', channel)) return;

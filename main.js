@@ -1304,7 +1304,10 @@ ipcMain.on('openDraw', () => {
     drawWin.focus();
     return;
   }
-  drawWin = createWindow('drawing.html', { width: 1200, height: 800, backgroundColor: '#14181f' });
+  drawWin = createWindow('drawing.html', {
+    width: 1200, height: 800, backgroundColor: '#14181f',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
 });
 
 // ----- peserta: impor Excel / CSV dan template -----

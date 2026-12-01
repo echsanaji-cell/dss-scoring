@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
 <title>Drawing &amp; Bagan</title>
 <style>
   * { box-sizing: border-box; }
@@ -239,9 +240,14 @@
     <p class="muted">Untuk memulai event baru, atau mengosongkan laptop arena sebelum mengimpor paket dari event lain. Tidak bisa dibatalkan.</p>
   </section>
 
+<script src="bracket.js"></script>
 <script>
-const { ipcRenderer } = require('electron');
-const BR = require('./bracket.js');
+// jembatan dari preload.js; bentuk panggilannya disamakan dengan sebelumnya
+const ipcRenderer = {
+  on: (channel, fn) => window.dss.on(channel, (data) => fn(null, data)),
+  invoke: (channel, ...args) => window.dss.invoke(channel, ...args),
+};
+const BR = window.BR;
 const $ = (id) => document.getElementById(id);
 
 // Kelas berat menurut WT Competition Rules (Pasal 5)
