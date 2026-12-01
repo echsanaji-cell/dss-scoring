@@ -3,6 +3,11 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 // tiap halaman hanya mendapat saluran yang benar-benar ia pakai
 const ALLOW = {
+  'operator.html': {
+    on: ['state', 'tournament'],
+    invoke: ['getState', 'getTournament', 'schedule:import', 'schedule:template', 'results:export', 'saveRecord'],
+    send: ['cmd', 'openDevTest', 'openDraw', 'openScoreboard', 'serialPress', 'testState'],
+  }, // tanpa daftar cmds: operator boleh semua perintah pertandingan
   'devtest.html': { on: ['serialPress'] },
   'scoreboard.html': {
     on: ['state', 'whistle', 'testState', 'serialPress'],
@@ -29,7 +34,7 @@ contextBridge.exposeInMainWorld('dss', {
   },
   send(channel, ...args) {
     if (!ok('send', channel)) return;
-    if (channel === 'cmd' && !ok('cmds', args[0])) return;
+    if (channel === 'cmd' && allow.cmds && !allow.cmds.includes(args[0])) return;
     ipcRenderer.send(channel, ...args);
   },
 });
