@@ -1,0 +1,10 @@
+{
+  "additionalFiles": "",
+  "builtInLibrariesFolders": "/Users/user/Library/Arduino15/libraries",
+  "compiler.optimization_flags": "-Os",
+  "customBuildProperties": "",
+  "fqbn": "esp32:esp32:esp32c3:UploadSpeed=921600,CDCOnBoot=cdc,CPUFreq=160,FlashFreq=80,FlashMode=qio,FlashSize=4M,PartitionScheme=min_spiffs,DebugLevel=none,EraseFlash=none,JTAGAdapter=default,ZigbeeMode=default",
+  "hardwareFolders": "/Users/user/Library/Arduino15/packages/esp32/hardware/esp32/4.0.0,/Users/user/Library/Arduino15/packages/esp32/hardware/esp32/4.0.0",
+  "otherLibrariesFolders": "/Users/user/Documents/Arduino/libraries",
+  "sketchLocation": "/Users/user/Documents/Arduino/sketch_controller_pair"
+}
