@@ -442,9 +442,10 @@
         const rows = ['chung', 'hong'].map((side) => '<div class="dt-row">' + Object.keys(TEST_PTS).map((t) =>
           `<span class="dt-dot ${side}${testLit[j][side + ':' + t] > now ? ' on' : ''}">+${TEST_PTS[t]}</span>`).join('') + '</div>').join('');
         const status = !g ? '-' : !g.paired ? 'BELUM DIPASANGKAN' : g.online ? 'TERHUBUNG' : 'PUTUS';
+        const bat = g && g.online && g.battery ? `Baterai ${g.battery}%${g.battery < 20 ? ' (LEMAH)' : ''}` : '';
         return `<div class="dt-card"><div class="dt-name">JURI ${j + 1}</div>
           <div class="dt-status ${g && g.online ? 'ok' : 'no'}">${status}</div>${rows}
-          <div class="dt-last">${testLast[j] || '-'}</div><div class="dt-count">Tekanan: ${testCount[j]}</div></div>`;
+          <div class="dt-last">${testLast[j] || '-'}</div><div class="dt-count">Tekanan: ${testCount[j]}</div><div class="dt-count">${esc(bat)}</div></div>`;
       }).join('');
       box.innerHTML = `<div class="dt-title">TES PERANGKAT JURI</div><div class="dt-cards">${cards}</div>`;
     }

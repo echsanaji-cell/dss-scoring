@@ -26,6 +26,7 @@ struct Judge {
   uint32_t ring[16];
   uint8_t ringPos;
   uint32_t unique, dup, pressed;
+  uint8_t battery;  // persen dari detak controller; 0 = tidak diketahui
   unsigned long lastSeen;
 };
 
@@ -82,6 +83,7 @@ void listJudges() {
     Serial.printf("Juri %d: ", i + 1);
     if (!judges[i].paired) { Serial.println("kosong"); continue; }
     printMac(judges[i].mac);
+    if (judges[i].online && judges[i].battery) Serial.printf(" baterai=%u", (unsigned)judges[i].battery);
     Serial.println(judges[i].online ? " (terhubung)" : " (tidak terhubung)");
   }
 }
@@ -168,7 +170,7 @@ void handleMsg(const Pkt &p) {
     Serial.printf("[J%d] gagal mengirim balasan #%lu\n", j + 1, (unsigned long)m.seq);
   g.lastSeen = millis();
   if (!g.online) { g.online = true; Serial.printf("[J%d] TERHUBUNG\n", j + 1); }
-  if (m.action == 255) { g.pressed = m.seq; return; }  // detak: jumlah tekanan terkirim
+  if (m.action == 255) { g.pressed = m.seq; g.battery = m.judge; return; }  // detak: jumlah tekanan dan baterai
   if (m.action >= 6) return;
   for (int i = 0; i < 16; i++) if (g.ring[i] == m.seq) {
     g.dup++;
@@ -249,6 +251,7 @@ void loop() {
   for (int i = 0; i < JUDGES; i++) {
     if (judges[i].online && millis() - judges[i].lastSeen > 2500) {
       judges[i].online = false;
+      judges[i].battery = 0;
       Serial.printf("[J%d] PUTUS\n", i + 1);
     }
   }

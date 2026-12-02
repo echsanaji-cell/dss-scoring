@@ -41,6 +41,45 @@ bool wasConnected = false;
 
 bool connected() { return lastAck && millis() - lastAck < 2500; }
 
+// ----- baterai: pembagi tegangan 2 x 100k ke pin 0, LED hijau (pin 20) dan merah (pin 21) -----
+const int PIN_BAT = 0;
+const int PIN_LED_G = 20, PIN_LED_R = 21;
+const float BAT_CAL = 1.00;  // koreksi: tegangan multimeter dibagi tegangan [baterai] di Serial Monitor
+float batV = 0;
+uint8_t batPct = 1;
+bool ledG = false, ledR = false;
+
+uint8_t pctFromV(float v) {
+  static const float V[9] = {3.30, 3.50, 3.60, 3.70, 3.80, 3.90, 4.00, 4.10, 4.20};
+  static const float P[9] = {1, 10, 20, 35, 50, 65, 80, 90, 100};
+  if (v <= V[0]) return 1;
+  if (v >= V[8]) return 100;
+  for (int i = 0; i < 8; i++)
+    if (v < V[i + 1]) return (uint8_t)(P[i] + (P[i + 1] - P[i]) * (v - V[i]) / (V[i + 1] - V[i]));
+  return 100;
+}
+
+void readBattery(bool first) {
+  uint32_t sum = 0;
+  for (int i = 0; i < 16; i++) { sum += analogReadMilliVolts(PIN_BAT); delayMicroseconds(200); }
+  float v = sum / 16.0 / 1000.0 * 2.0 * BAT_CAL;  // pembagi 1:2
+  batV = (first || batV == 0) ? v : batV * 0.9 + v * 0.1;
+  batPct = pctFromV(batV);
+  if (batPct >= 90) ledG = true; else if (batPct < 85) ledG = false;  // hijau: penuh (dengan histeresis)
+  if (batPct < 20) ledR = true; else if (batPct >= 25) ledR = false;  // merah: lemah
+}
+
+void batteryTick() {
+  static unsigned long lastRead = 0, lastPrint = 0;
+  if (millis() - lastRead >= 500) { lastRead = millis(); readBattery(false); }
+  digitalWrite(PIN_LED_G, ledG);
+  digitalWrite(PIN_LED_R, ledR);
+  if (millis() - lastPrint >= 10000) {
+    lastPrint = millis();
+    Serial.printf("[baterai] %.2f V, %u%%\n", batV, (unsigned)batPct);
+  }
+}
+
 bool addPeer(const uint8_t *mac) {
   esp_now_peer_info_t peer = {};
   memcpy(peer.peer_addr, mac, 6);
@@ -50,7 +89,7 @@ bool addPeer(const uint8_t *mac) {
 }
 
 void rawSend(uint8_t action, uint32_t seq) {
-  Msg m = { 0, action, session, seq };  // nomor juri ditentukan receiver
+  Msg m = { (uint8_t)(action == 255 ? batPct : 0), action, session, seq };  // detak membawa persen baterai
   esp_now_send(rxMac, (uint8_t *)&m, sizeof(m));
 }
 
@@ -170,6 +209,10 @@ void setup() {
   Serial.begin(115200);
   for (int i = 0; i < 6; i++) pinMode(BTN_PIN[i], INPUT_PULLUP);
   pinMode(PIN_LED, OUTPUT);
+  pinMode(PIN_LED_G, OUTPUT); digitalWrite(PIN_LED_G, LOW);
+  pinMode(PIN_LED_R, OUTPUT); digitalWrite(PIN_LED_R, LOW);
+  analogSetAttenuation(ADC_11db);
+  readBattery(true);
   pinMode(20, OUTPUT); digitalWrite(20, LOW);  // LED hijau, mati dulu
   pinMode(21, OUTPUT); digitalWrite(21, LOW);  // LED merah, mati dulu
   digitalWrite(PIN_LED, LOW);
@@ -215,6 +258,7 @@ void setup() {
 }
 
 void loop() {
+  batteryTick();
   if (!paired) {  // kedip pelan = belum dipasangkan
     static unsigned long heldSince = 0, lastInfo = 0;
     bool c1 = digitalRead(BTN_PIN[0]) == LOW, h1 = digitalRead(BTN_PIN[3]) == LOW;

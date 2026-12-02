@@ -55,7 +55,7 @@
       <button id="menuJoy">🎮 Joystick ▾</button>
       <div class="menu-panel hidden">
 
-        <h4>Receiver ESP32 (USB)</h4>
+        <h4>Receiver</h4>
         <div class="row">
           <button class="b-joy" id="btnSerial">🔌 Sambungkan</button>
         </div>
@@ -854,7 +854,7 @@
 
     function joyShow() {
       if (!oldJoy) {
-        $('joyWarn').textContent = '';
+        $('joyWarn').textContent = espWarning();
         $('focusBanner').classList.remove('on');
         return;
       }
@@ -1034,10 +1034,30 @@
     const roundRunning = () => !!last && last.phase === 'running';
     const setText = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
 
+    // baterai: 0 = belum diketahui (firmware controller lama)
+    const batLevel = (p) => (p >= 90 ? 'penuh' : p < 20 ? 'LEMAH' : 'cukup');
+    const batText = (g) => (g.battery ? ` · 🔋 ${g.battery}% ${batLevel(g.battery)}` : '');
+
+    // peringatan singkat di layar utama: juri putus atau baterai lemah
+    function espWarning() {
+      try {
+        const out = [];
+        for (let i = 0; i < judgeTotal(); i++) {
+          const g = rxJudge[i];
+          if (!g || !g.paired) continue;
+          if (!g.online) out.push(`Juri ${i + 1} putus`);
+          else if (g.battery && g.battery < 20) out.push(`Juri ${i + 1} baterai lemah`);
+        }
+        return out.join(' · ');
+      } catch (e) {
+        return ''; // dipanggil sebelum rxJudge siap
+      }
+    }
+
     function pairShow() {
       for (let i = 0; i < 3; i++) {
         const g = rxJudge[i];
-        setText('rxJ' + i, `Juri ${i + 1}: ` + (!g ? '-' : !g.paired ? 'kosong' : g.online ? '🟢 terhubung' : '🔴 putus'));
+        setText('rxJ' + i, `Juri ${i + 1}: ` + (!g ? '-' : !g.paired ? 'kosong' : g.online ? '🟢 terhubung' + batText(g) : '🔴 putus'));
         setText('pairBtn' + i, pairingSlot === i + 1 ? 'Batal' : 'Pasangkan');
         $('pairBtn' + i).disabled = !serialWriter || roundRunning() || (pairingSlot !== 0 && pairingSlot !== i + 1);
       }
@@ -1047,7 +1067,8 @@
     function pairLine(line) {
       const list = /^Juri ([123]): (.+)$/.exec(line); // jawaban perintah LIST
       if (list) {
-        rxJudge[list[1] - 1] = { paired: list[2] !== 'kosong', online: list[2].endsWith('(terhubung)') };
+        const bat = /baterai=(\d+)/.exec(list[2]);
+        rxJudge[list[1] - 1] = { paired: list[2] !== 'kosong', online: list[2].endsWith('(terhubung)'), battery: bat ? Number(bat[1]) : 0 };
         return pairShow();
       }
       if (!line.startsWith('[pair] ')) return;
