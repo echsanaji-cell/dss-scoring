@@ -180,7 +180,9 @@ void runOta() {
                                "<input type='file' name='f' accept='.bin'> <button>Upload</button></form>");
   });
   ota.on("/update", HTTP_POST, []() {
-    ota.send(200, "text/plain", otaDone ? "BERHASIL. Joystick menyala ulang." : "GAGAL. Matikan, ulangi, dan pilih file .ino.bin");
+    String msg = "BERHASIL. Joystick menyala ulang.";
+    if (!otaDone) msg = String("GAGAL: ") + Update.errorString() + ". Matikan, ulangi, dan pilih file .ino.bin";
+    ota.send(200, "text/plain", msg);
     delay(1000);
     if (otaDone) ESP.restart();
   }, []() {
