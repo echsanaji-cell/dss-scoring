@@ -226,7 +226,7 @@ bool connected() { return lastAck && millis() - lastAck < 2500; }
 // ----- baterai: pembagi tegangan 2 x 100k ke pin 0, LED hijau (pin 20) dan merah (pin 21) -----
 const int PIN_BAT = 0;
 const int PIN_LED_G = 20, PIN_LED_R = 21;
-const float BAT_CAL = 1.00;  // koreksi: tegangan multimeter dibagi tegangan [baterai] di Serial Monitor
+const float BAT_CAL = 1.04;  // koreksi: tegangan multimeter dibagi tegangan [baterai] di Serial Monitor
 float batV = 0;
 uint8_t batPct = 1;
 bool ledG = false, ledR = false;
